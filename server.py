@@ -2,7 +2,7 @@ import socket
 import threading
 from datetime import datetime
 
-host = '::1'
+host = '0.0.0.0'
 port = 5500
 
 motd = "Welcome to Spasm! Its currently: {year}/{month}/{day} - {hour}:{minute}:{second}"
@@ -11,7 +11,7 @@ clients = []
 nicknames = []
 addresses = []
 
-server = socket.socket(socket.AF_INET6, socket.SOCK_STREAM)
+server = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
 server.bind((host, port))
 server.listen()
 

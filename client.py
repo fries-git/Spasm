@@ -2,6 +2,9 @@ import socket
 import threading
 import random
 import os
+import dotenv
+
+load_dotenv()
 
 nickname = input("Choose your name for the chat: ")
 
@@ -17,7 +20,7 @@ def connect(ip="127.0.0.1", port=5500, mode="IPV4"):
         return("Invalid Mode passed.")
     return client
 
-client = connect("10.60.3.248", 5500, "IPV6")
+client = connect(os.getnev("IP"))
 
 def receive():
     while True:
