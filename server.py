@@ -2,7 +2,7 @@ import socket
 import threading
 from datetime import datetime
 
-host = '127.0.0.1'
+host = '::1'
 port = 5500
 
 motd = "Welcome to Spasm! Its currently: {year}/{month}/{day} - {hour}:{minute}:{second}"
