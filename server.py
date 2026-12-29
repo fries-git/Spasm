@@ -5,14 +5,21 @@ from datetime import datetime
 host = '127.0.0.1'
 port = 5500
 
-motd = "Welcome to Spasm! {year}/{month}/{day} - {hour}:{minute}:{second}"
+motd = "Welcome to Spasm! Its currently: {year}/{month}/{day} - {hour}:{minute}:{second}"
 
 clients = []
 nicknames = []
+addresses = []
 
-server = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+server = socket.socket(socket.AF_INET6, socket.SOCK_STREAM)
 server.bind((host, port))
 server.listen()
+
+def printmsg(message):
+    try:
+        print(message.decode('utf-8'))
+    except:
+        print(message)
 
 class Message:
     def __init__(self, raw):
@@ -26,20 +33,20 @@ class Message:
         self.payload = parts[1:]
 
 def broadcast(message, fromclient):
-    print(message)
+    printmsg(message)
     for client in clients:
         if client != fromclient:
             client.send(message.encode('utf-8'))
 
 def sendtonick(message, nickname):
-    print(message)
+    printmsg(message)
     if nickname in nicknames:
         index = nicknames.index(nickname)
         client = clients[index]
         client.send(message.encode('utf-8'))
 
 def sendtoclient(client, message):
-    print(message)
+    printmsg(message)
     client.send(message.encode('utf-8'))
 
 def clienttonick(client):
@@ -51,8 +58,7 @@ def fillmotd():
     now = datetime.now()
     return motd.format(year=now.year, month=now.month, day=now.day, hour=now.hour, minute=now.minute, second=now.second)
 
-print("Server started - MOTD:")
-print(fillmotd())
+print(f"Server started - MOTD: {fillmotd()}")
 
 def handle(client):
     while True:
@@ -66,40 +72,51 @@ def handle(client):
 
             message = Message(message)
 
+            # THE CHAIN OF DESPAIR AND SORROW
+
             if message.command == "MESSAGE":
                 now = datetime.now()
                 broadcast(f"{now.hour}:{now.minute} - {message.payload[0]}", client)
 
-            if message.command == "MOTD":
+            elif message.command == "MOTD":
                 sendtoclient(client, fillmotd())
 
-            if message.command == "PRIVMESSAGE":
+            elif message.command == "PRIVMESSAGE":
                 sendtonick(message.payload[0], message.payload[1])
 
-            if message.command == "AWAY":
+            elif message.command == "AWAY":
                 broadcast(f"{clienttonick(client)} is afk!", client) 
 
-            if message.command == "BACK":
+            elif message.command == "BACK":
                 broadcast(f"{clienttonick(client)} has returned!", client) 
 
-            if message.command == "WHO":
+            elif message.command == "WHO":
                 sendtoclient(client, ",".join(nicknames))
+
+            elif message.command == "ISON":
+                if message.payload[0] in nicknames:
+                    sendtoclient(f"{message.payload[0]} is online!")
+                else:
+                    sendtoclient(f"{message.payload[0]} is offline!")
 
         except:
             # Removing And Closing Clients
             try:
                 index = clients.index(client)
                 nickname = nicknames[index]
+                address = addresses[index]
+
                 broadcast('{} left!'.format(nickname).encode('utf-8'), client)
                 nicknames.remove(nickname)
                 clients.remove(client)
+                addresses.remove(address)
                 client.close()
                 break
             except:
                 # This should ONLY HAPPEN IF SOMEBODY CTRL+Cs. IF NOT REWRITE THIS.
                 # Note: Possibly caused due to prematurely removing the client due to ???
                 print("Man I dont even care anymore fuck you! Ctrl+c on my program? The nerve, just fuck you man!")
-                broadcast("Some dumb asshole USED CTRL + C!!! Run /WHO to try to piece together who it is, and tell me so i can kick their ass.", "OVERLORD OF THE UNIVERS")
+                broadcast("Some dumb asshole USED CTRL + C!!! Run /WHO to try to piece together who it is, and tell me so I can kick their ass.", "OVERLORD OF THE UNIVERSE")
 
 def receive():
     while True:
@@ -121,10 +138,11 @@ def receive():
 
         nicknames.append(nickname)
         clients.append(client)
+        addresses.append(address)
 
         # Print And Broadcast Nickname
         broadcast('{} Joined!'.format(nickname), client)
-        client.send('Connected to server!'.encode('utf-8'))
+        client.send('CONNECTED'.encode('utf-8'))
 
         # Start Handling Thread For Client
         thread = threading.Thread(target=handle, args=(client,))

@@ -6,8 +6,18 @@ import os
 nickname = input("Choose your name for the chat: ")
 
 # Connecting To Server
-client = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
-client.connect(('127.0.0.1', 5500))
+def connect(ip="127.0.0.1", port=5500, mode="IPV4"):
+    if mode == "IPV4":
+        client = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+        client.connect((ip, port))
+    elif mode == "IPV6":
+        client = socket.socket(socket.AF_INET6, socket.SOCK_STREAM)
+        client.connect((ip, port))
+    else:
+        return("Invalid Mode passed.")
+    return client
+
+client = connect("10.60.3.248", 5500, "IPV6")
 
 def receive():
     while True:
@@ -22,6 +32,8 @@ def receive():
             elif message.startswith("WHO|"):
                 names = message.split("|", 1)[1].split(",")
                 print(f"Online users:{", ".join(names)}")
+            elif message == "CONNECTED":
+                client.send("MOTD".encode('utf-8x`'))
             else:
                 print(message)
         except:
