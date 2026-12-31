@@ -1,20 +1,24 @@
 import socket
 import threading
 from datetime import datetime
-
-host = '0.0.0.0'
-port = 5500
+import random
 
 motd = "Welcome to Spasm! Its currently: {year}/{month}/{day} - {hour}:{minute}:{second}"
+
+now = datetime.now()
+start = "Server started: {year}/{month}/{day} - {hour}:{minute}:{second}".format(year=now.year, month=now.month, day=now.day, hour=now.hour, minute=now.minute, second=now.second)
 
 clients = []
 nicknames = []
 addresses = []
+statuses = []
 
-server = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
-server.bind((host, port))
-server.listen()
-
+def setupserver(host = '0.0.0.0', port = 5500):
+    global server
+    server = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+    server.bind((host, port))
+    server.listen()
+    
 def printmsg(message):
     try:
         print(message.decode('utf-8'))
@@ -54,9 +58,24 @@ def clienttonick(client):
     nick = nicknames[index]
     return nick
 
+def nicktoclient(nickname):
+    index = nicknames.index(nickname)
+    client = clients[index]
+    return client
+
 def fillmotd():
     now = datetime.now()
     return motd.format(year=now.year, month=now.month, day=now.day, hour=now.hour, minute=now.minute, second=now.second)
+
+def updateinfo(client, type, value):
+    index = clients.index(client)
+    if type == "status":
+        statuses[index] = value
+
+def getinfo(nickname, type):
+    index = nicknames.index(nickname)
+    if type == "status":
+        return statuses[index]
 
 print(f"Server started - MOTD: {fillmotd()}")
 
@@ -74,15 +93,19 @@ def handle(client):
 
             # THE CHAIN OF DESPAIR AND SORROW
 
-            if message.command == "MESSAGE":
+            if message.command == "MESG":
                 now = datetime.now()
-                broadcast(f"{now.hour}:{now.minute} - {message.payload[0]}", client)
+                broadcast(f"{message.payload[0]}", client)
 
             elif message.command == "MOTD":
                 sendtoclient(client, fillmotd())
 
-            elif message.command == "PRIVMESSAGE":
-                sendtonick(message.payload[0], message.payload[1])
+            elif message.command == "PRIV":
+                for nick in message.payload[1:]:
+                    try:
+                        sendtonick(nick, message.payload[0])
+                    except:
+                        sendtoclient(client, f"Error: User: {nick} is not online.")
 
             elif message.command == "AWAY":
                 broadcast(f"{clienttonick(client)} is afk!", client) 
@@ -90,7 +113,7 @@ def handle(client):
             elif message.command == "BACK":
                 broadcast(f"{clienttonick(client)} has returned!", client) 
 
-            elif message.command == "WHO":
+            elif message.command == "WHOM":
                 sendtoclient(client, ",".join(nicknames))
 
             elif message.command == "ISON":
@@ -99,24 +122,43 @@ def handle(client):
                 else:
                     sendtoclient(f"{message.payload[0]} is offline!")
 
+            elif message.command == "INFO":
+                sendtoclient(client, start)
+
+            elif message.command == "MEDO":
+                updateinfo(client, "status", message.payload[0])
+                sendtoclient(client, f"Status: {message.payload[0]}")
+
+            elif message.command == "HEDO":
+                sendtoclient(client, getinfo(message.payload[0], "status")) 
+
+            elif message.command == "PISS":
+                sendtoclient(client, "Why would you do that?")
+
+            elif message.command == "RPSG":
+                rpshand=["Rock", "Paper", "Scissors"]
+                broadcast(f"{clienttonick(client)} used RPS and got: {random.choice(rpshand)}")
+                
         except:
             # Removing And Closing Clients
             try:
                 index = clients.index(client)
                 nickname = nicknames[index]
                 address = addresses[index]
+                status = statuses[index]
 
-                broadcast('{} left!'.format(nickname).encode('utf-8'), client)
+                broadcast('{} disconnected!'.format(nickname).encode('utf-8'), client)
                 nicknames.remove(nickname)
                 clients.remove(client)
                 addresses.remove(address)
+                statuses.remove(status)
                 client.close()
                 break
             except:
                 # This should ONLY HAPPEN IF SOMEBODY CTRL+Cs. IF NOT REWRITE THIS.
-                # Note: Possibly caused due to prematurely removing the client due to ???
+                # Note: Possibly caused due to prematurely removing the client due to an error with not shutting down the connection properly because of keyb interrupt?
                 print("Man I dont even care anymore fuck you! Ctrl+c on my program? The nerve, just fuck you man!")
-                broadcast("Some dumb asshole USED CTRL + C!!! Run /WHO to try to piece together who it is, and tell me so I can kick their ass.", "OVERLORD OF THE UNIVERSE")
+                broadcast("Some dumb asshole USED CTRL + C!!! Run /WHO to try to piece together who it is, and tell me so I can kick their ass. Except, OH WAIT!!! THAT WON'T FUCKING WORK BECAUSE I COULDN'T DELETE THE CONNECTION!!! WOW!!!", "OVERLORD OF THE UNIVERSE")
 
 def receive():
     while True:
@@ -139,6 +181,7 @@ def receive():
         nicknames.append(nickname)
         clients.append(client)
         addresses.append(address)
+        statuses.append(None)
 
         # Print And Broadcast Nickname
         broadcast('{} Joined!'.format(nickname), client)
@@ -148,4 +191,5 @@ def receive():
         thread = threading.Thread(target=handle, args=(client,))
         thread.start()
 
+setupserver()
 receive()

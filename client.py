@@ -4,12 +4,11 @@ import random
 import os
 import dotenv
 
-load_dotenv()
-
-nickname = input("Choose your name for the chat: ")
+dotenv.load_dotenv()
 
 # Connecting To Server
 def connect(ip="127.0.0.1", port=5500, mode="IPV4"):
+    # Does this work? Who the fuck knows!
     if mode == "IPV4":
         client = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
         client.connect((ip, port))
@@ -18,9 +17,8 @@ def connect(ip="127.0.0.1", port=5500, mode="IPV4"):
         client.connect((ip, port))
     else:
         return("Invalid Mode passed.")
-    return client
 
-client = connect(os.getnev("IP"))
+    return client
 
 def receive():
     while True:
@@ -36,12 +34,12 @@ def receive():
                 names = message.split("|", 1)[1].split(",")
                 print(f"Online users:{", ".join(names)}")
             elif message == "CONNECTED":
-                client.send("MOTD".encode('utf-8x`'))
+                client.send("MOTD".encode('utf-8'))
             else:
                 print(message)
         except:
             # Close Connection When Error
-            print("An error occured!")
+            print("An error occured")
             client.close()
             break
         
@@ -59,6 +57,9 @@ def write():
             os.system('cls' if os.name == 'nt' else 'clear')
         else:
             client.send(f"MESSAGE|{message}".encode('utf-8'))
+
+nickname = input("Choose your name for the chat: ")
+client = connect("127.0.0.1")
 
 receive_thread = threading.Thread(target=receive)
 receive_thread.start()
